@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Portal | fullstackdev</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        .error-msg { font-size: 0.75rem; color: #ef4444; margin-top: 0.25rem; display: none; }
+        .input-error { border-color: #ef4444 !important; background-color: #fef2f2; }
+        .form-pane { display: none; }
+        .form-pane.active { display: block; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-100 flex items-center justify-center min-h-screen p-6">
+
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
+        <div class="p-8">
+            <!-- LOGIN FORM (Default View) -->
+            <div id="loginPane" class="form-pane active">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Login</h2>
+                <p class="text-gray-500 text-sm mb-6">Enter your credentials to continue.</p>
+                
+                <form id="loginForm" class="space-y-4" novalidate>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Email (Username)</label>
+                        <input type="email" name="email" id="log_email" placeholder="name@example.com" class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none transition">
+                        <span class="error-msg">Valid email is required.</span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Password</label>
+                        <input type="password" name="password" id="log_password" placeholder="••••••••" class="w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none transition">
+                        <span class="error-msg">Password is required.</span>
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700 transition shadow-lg shadow-green-100">Login</button>
+                </form>
+                <p class="text-center mt-6 text-sm text-gray-600">Need an account? <button class="text-blue-600 font-bold hover:underline switch-form" data-target="registerPane">Register Now</button></p>
+            </div>
+
+            <!-- REGISTER FORM -->
+            <div id="registerPane" class="form-pane">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Register Now</h2>
+                <p class="text-gray-500 text-sm mb-6">Fill in the details to create your account.</p>
+                
+                <form id="registerForm" class="space-y-4" novalidate>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Full Name</label>
+                        <input type="text" name="fullname" id="reg_fullname" placeholder="John Doe" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        <span class="error-msg">Full name is required.</span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Email Address</label>
+                        <input type="email" name="email" id="reg_email" placeholder="john@example.com" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        <span class="error-msg">Enter a valid email address.</span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Date of Birth</label>
+                        <input type="date" name="dob" id="reg_dob" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        <span class="error-msg">Please select your birth date.</span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 uppercase tracking-tight">Password</label>
+                        <input type="password" name="password" id="reg_password" placeholder="Min 6 characters" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        <span class="error-msg">Password must be at least 6 characters.</span>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-100">Register</button>
+                </form>
+                <p class="text-center mt-6 text-sm text-gray-600">Already registered? <button class="text-blue-600 font-bold hover:underline switch-form" data-target="loginPane">Login here</button></p>
+            </div>
+
+            <!-- Status Alerts -->
+            <div id="statusAlert" class="mt-6 p-4 rounded-xl text-sm text-center hidden font-medium border"></div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // View Toggling
+            $('.switch-form').on('click', function() {
+                const target = $(this).data('target');
+                $('.form-pane').removeClass('active');
+                $(`#${target}`).addClass('active');
+                $('#statusAlert').hide();
+                resetValidation();
+            });
+
+            function resetValidation() {
+                $('input').removeClass('input-error');
+                $('.error-msg').hide();
+                $('form').each(function() { this.reset(); });
+            }
+
+            // Client-side Validation Logic
+            function validateForm(formId) {
+                let isValid = true;
+                $(`#${formId} input`).each(function() {
+                    const $el = $(this);
+                    const val = $el.val().trim();
+                    const name = $el.attr('name');
+                    let fieldValid = true;
+
+                    if (val === "") {
+                        fieldValid = false;
+                    } else if ($el.attr('type') === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                        fieldValid = false;
+                    } else if (name === 'password' && formId === 'registerForm' && val.length < 6) {
+                        fieldValid = false;
+                    }
+
+                    if (!fieldValid) {
+                        $el.addClass('input-error').siblings('.error-msg').fadeIn(100);
+                        isValid = false;
+                    } else {
+                        $el.removeClass('input-error').siblings('.error-msg').hide();
+                    }
+                });
+                return isValid;
+            }
+
+            // Real-time error hiding
+            $('input').on('input', function() {
+                if ($(this).val().trim() !== "") {
+                    $(this).removeClass('input-error').siblings('.error-msg').hide();
+                }
+            });
+
+            // Ajax Form Submission
+            $('form').on('submit', function(e) {
+                e.preventDefault();
+                const formId = $(this).attr('id');
+                const isLogin = formId === 'loginForm';
+                const endpoint = isLogin ? 'login.php' : 'register.php';
+
+                if (!validateForm(formId)) return;
+
+                const $btn = $(this).find('button');
+                const $alert = $('#statusAlert');
+                const originalText = $btn.text();
+
+                $btn.prop('disabled', true).text('Working...');
+                $alert.hide().removeClass('bg-green-50 text-green-700 border-green-200 bg-red-50 text-red-700 border-red-200');
+
+                $.ajax({
+                    url: endpoint,
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.status === 'success') {
+                            if (isLogin) {
+                                window.location.href = 'welcome.php';
+                            } else {
+                                $alert.html(res.message).addClass('bg-green-50 text-green-700 border-green-200').fadeIn();
+                                $(`#${formId}`)[0].reset();
+                            }
+                        } else {
+                            $alert.html(res.message).addClass('bg-red-50 text-red-700 border-red-200').fadeIn();
+                        }
+                    },
+                    error: function() {
+                        $alert.html('Failed to connect to the server.').addClass('bg-red-50 text-red-700 border-red-200').fadeIn();
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text(originalText);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
