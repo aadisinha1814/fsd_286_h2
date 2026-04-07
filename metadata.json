@@ -1,0 +1,5 @@
+{
+  "name": "Student Registration System",
+  "description": "A full-stack student registration system for performing CRUD operations on student records, including registration, updates, and deletion.",
+  "requestFramePermissions": []
+}
